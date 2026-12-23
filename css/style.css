@@ -1554,10 +1554,18 @@ select:focus-visible {
   color: var(--color-primary);
 }
 
-.pagination button:disabled {
+.pagination button:disabled,
+.pagination a.is-disabled {
   opacity: 0.42;
   cursor: not-allowed;
   background: var(--color-surface);
+  border-color: var(--color-border);
+  color: var(--color-text-secondary);
+}
+
+.pagination a.is-disabled:hover {
+  border-color: var(--color-border);
+  color: var(--color-text-secondary);
 }
 
 .pagination .current {
