@@ -1514,16 +1514,24 @@ select:focus-visible {
   gap: 6px;
 }
 
+.filter-hint {
+  margin: 12px 0 0;
+  font-size: 0.86rem;
+  color: var(--color-text-light);
+}
+
 /* 分页 */
 .pagination {
   display: flex;
   justify-content: center;
+  flex-wrap: wrap;
   gap: 8px;
   margin-top: 44px;
 }
 
 .pagination a,
-.pagination span {
+.pagination span,
+.pagination button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1535,17 +1543,46 @@ select:focus-visible {
   color: var(--color-text-secondary);
   font-weight: 600;
   font-size: 0.92rem;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease;
 }
 
-.pagination a:hover {
+.pagination a:hover,
+.pagination button:hover:not(:disabled) {
   border-color: var(--color-primary);
   color: var(--color-primary);
+}
+
+.pagination button:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+  background: var(--color-surface);
 }
 
 .pagination .current {
   background: var(--color-primary);
   border-color: var(--color-primary);
   color: #fff;
+}
+
+.pagination .ellipsis {
+  border-color: transparent;
+  background: transparent;
+  cursor: default;
+  color: var(--color-text-light);
+}
+
+.pagination-info {
+  margin: 14px 0 0;
+  text-align: center;
+  font-size: 0.88rem;
+  color: var(--color-text-secondary);
+}
+
+.pagination-info strong {
+  color: var(--color-primary);
+  font-weight: 700;
 }
 
 /* ---------- 20. 联系我们 ---------- */

@@ -145,6 +145,183 @@
     });
   }
 
+  /** 资讯列表：分类筛选 + 分页
+   *  说明：全部文章始终保留在 HTML 源码中（仅用 display 隐藏非当前页），
+   *  保证搜索引擎可完整抓取；分页通过 URL 查询参数 ?cat=&page= 同步，便于分享。 */
+  function initNewsList() {
+    var list = document.querySelector(".news-list");
+    if (!list) return;
+
+    var cards = Array.prototype.slice.call(list.querySelectorAll(".news-list-card"));
+    if (!cards.length) return;
+
+    var pager = document.getElementById("news-pagination");
+    var counter = document.getElementById("news-pagination-info");
+    var filterBtns = Array.prototype.slice.call(document.querySelectorAll(".filter-btn"));
+    var PER_PAGE = 12;
+
+    var state = { filter: "all", page: 1 };
+
+    function buildQuery(cat, page) {
+      var params = new URLSearchParams();
+      if (cat && cat !== "all") params.set("cat", cat);
+      if (page && page > 1) params.set("page", page);
+      var qs = params.toString();
+      return qs ? "?" + qs : "";
+    }
+
+    function readUrl() {
+      var params = new URLSearchParams(window.location.search);
+      var cat = params.get("cat");
+      var page = parseInt(params.get("page"), 10);
+      if (cat) state.filter = cat;
+      if (page && page > 0) state.page = page;
+    }
+
+    function writeUrl(push) {
+      var url = window.location.pathname + buildQuery(state.filter, state.page);
+      if (push) {
+        history.pushState(null, "", url);
+      } else {
+        history.replaceState(null, "", url);
+      }
+    }
+
+    // 当前筛选条件下的可见文章
+    function visibleCards() {
+      return cards.filter(function (card) {
+        var cats = (card.getAttribute("data-category") || "").split(" ");
+        return state.filter === "all" || cats.indexOf(state.filter) !== -1;
+      });
+    }
+
+    function render() {
+      var shown = visibleCards();
+      var totalPages = Math.max(1, Math.ceil(shown.length / PER_PAGE));
+      if (state.page > totalPages) state.page = totalPages;
+      if (state.page < 1) state.page = 1;
+
+      var start = (state.page - 1) * PER_PAGE;
+      var end = start + PER_PAGE;
+
+      // 逐张卡片判断：是否属于当前分类、是否落在当前页
+      cards.forEach(function (card) {
+        var cats = (card.getAttribute("data-category") || "").split(" ");
+        var matched = state.filter === "all" || cats.indexOf(state.filter) !== -1;
+        if (!matched) {
+          card.style.display = "none";
+          return;
+        }
+        var idx = shown.indexOf(card);
+        card.style.display = idx >= start && idx < end ? "" : "none";
+      });
+
+      // 统计信息
+      if (counter) {
+        counter.innerHTML =
+          "共 <strong>" + shown.length + "</strong> 篇资讯 · 第 <strong>" +
+          state.page + "</strong> / " + totalPages + " 页";
+      }
+
+      renderPager(totalPages);
+      writeUrl(false);
+    }
+
+    function renderPager(totalPages) {
+      if (!pager) return;
+      pager.innerHTML = "";
+
+      function makeLink(label, page, opts) {
+        opts = opts || {};
+        var el = document.createElement("a");
+        el.href = window.location.pathname + buildQuery(state.filter, page);
+        el.textContent = label;
+        if (opts.ellipsis) {
+          el.className = "ellipsis";
+          el.setAttribute("aria-hidden", "true");
+          return el;
+        }
+        if (opts.label) el.setAttribute("aria-label", opts.label);
+        if (opts.current) {
+          el.className = "current";
+          el.setAttribute("aria-current", "page");
+        }
+        if (opts.disabled) {
+          el.setAttribute("aria-disabled", "true");
+          el.className = "is-disabled";
+        } else {
+          el.addEventListener("click", function (e) {
+            e.preventDefault();
+            state.page = page;
+            render();
+            writeUrl(true);
+            var anchor = list.getBoundingClientRect().top + window.pageYOffset - 90;
+            window.scrollTo({ top: anchor, behavior: "smooth" });
+          });
+        }
+        return el;
+      }
+
+      // 上一页 / 下一页
+      pager.appendChild(makeLink("‹", state.page - 1, {
+        disabled: state.page <= 1,
+        label: "上一页"
+      }));
+
+      // 页码序列：首尾常显，中间按需省略
+      var pages = [];
+      for (var i = 1; i <= totalPages; i++) {
+        if (i === 1 || i === totalPages || Math.abs(i - state.page) <= 1) {
+          pages.push(i);
+        } else if (pages[pages.length - 1] !== "gap") {
+          pages.push("gap");
+        }
+      }
+
+      pages.forEach(function (p) {
+        if (p === "gap") {
+          pager.appendChild(makeLink("…", 0, { ellipsis: true }));
+        } else {
+          pager.appendChild(makeLink(String(p), p, { current: p === state.page }));
+        }
+      });
+
+      pager.appendChild(makeLink("›", state.page + 1, {
+        disabled: state.page >= totalPages,
+        label: "下一页"
+      }));
+    }
+
+    // 分类筛选按钮（与分页联动：切换分类后回到第 1 页）
+    filterBtns.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        state.filter = btn.getAttribute("data-filter") || "all";
+        state.page = 1;
+        filterBtns.forEach(function (b) {
+          b.classList.toggle("is-active", b === btn);
+        });
+        render();
+        writeUrl(true);
+      });
+    });
+
+    // 恢复 URL 中的筛选状态
+    readUrl();
+    filterBtns.forEach(function (b) {
+      b.classList.toggle("is-active", (b.getAttribute("data-filter") || "all") === state.filter);
+    });
+
+    render();
+
+    window.addEventListener("popstate", function () {
+      readUrl();
+      filterBtns.forEach(function (b) {
+        b.classList.toggle("is-active", (b.getAttribute("data-filter") || "all") === state.filter);
+      });
+      render();
+    });
+  }
+
   /** FAQ 手风琴 */
   function initFaq() {
     var items = document.querySelectorAll(".faq-item");
@@ -336,6 +513,7 @@
     initScrollHeader();
     initReveal();
     initProductFilter();
+    initNewsList();
     initFaq();
     initContactForm();
   }

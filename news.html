@@ -85,6 +85,7 @@
           <button class="filter-btn" data-filter="zhishi">养宠知识</button>
           <button class="filter-btn" data-filter="dongtai">品牌动态</button>
         </div>
+        <p class="filter-hint">按最新发布排序，每页 12 篇；可切换分类筛选，点击页码可跳转。</p>
 
         <div class="news-layout">
           <!-- 资讯列表 -->
@@ -963,14 +964,9 @@
               </div>
             </article>
 
-            <!-- 分页 -->
-            <nav class="pagination" aria-label="分页">
-              <a href="#" aria-label="上一页">‹</a>
-              <span class="current">1</span>
-              <a href="#" aria-label="第 2 页">2</a>
-              <a href="#" aria-label="第 3 页">3</a>
-              <a href="#" aria-label="下一页">›</a>
-            </nav>
+            <!-- 分页：由 js/main.js 的 initNewsList 渲染，全部文章仍保留在页面源码中 -->
+            <nav class="pagination" id="news-pagination" aria-label="资讯列表分页"></nav>
+            <p class="pagination-info" id="news-pagination-info" aria-live="polite"></p>
           </div>
 
           <!-- 侧边栏 -->
